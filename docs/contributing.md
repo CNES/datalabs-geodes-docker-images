@@ -1,37 +1,65 @@
-# Contributing
+# Contributing and releases
 
-## How to build images locally
+## Local development
 
-You'll need at least Conda installed, and Docker if you want to build and test locally.
+Work from a fork or a feature branch of this repository. A Linux host with
+Conda and Docker is required to resolve the complete environment and build the
+published `linux/amd64` image.
 
-```
-# create a fork of this repo and clone it locally
-git clone https://github.com/mygithub/datalabs-docker-images
-cd datalabs-docker-images
-# Install conda-lock
+```bash
+git clone https://github.com/CNES/datalabs-geodes-docker-images.git
+cd datalabs-geodes-docker-images
+git checkout -b my-change
 conda env create -f environment-condalock.yml
-git checkout -b change-pangeo-notebook
+conda activate condalock
 ```
 
-Edit `pangeo-notebook/environment.yml` to change packages! Note that `make pangeo-notebook` is a convenient shortcut to build and test. See the Makefile for specific commands that are run. For example, you can just run conda-lock and don't have to run Docker to build and test locally.
+Edit the relevant files in `vregeodes/`. Regenerate the lock files and merged
+apt list before building:
 
+```bash
+make conda-lock
+make apt
+make build
 ```
-make pangeo-notebook
-git commit -a -m "added x packages, changed x version"
-git push
-# go to github to create PR, or use github cli https://cli.github.com
-```
 
-## How to build images through CI
+See [Maintain the image](howto/maintenance.md) for the dependency workflow and
+local handling of shared modules. The `make docker` target combines the image
+build and test run; it uses `TESTDIR` for the container work directory, so set
+it explicitly if using that target, for example `TESTDIR=/srv/test make docker`.
 
-A common need is to update conda package versions in these images. To do so simply, 1) Fork this repo, 2) edit `pangeo-notebook/environment.yml` on your fork, 3) create a PR. Compatible packages versions with `conda-lock` and a lock file is automatically committed added as a commit in your PR.
+Commit source and generated dependency files together, then push the branch and
+open a pull request. Inspect CI output and the image build logs. The PR workflow
+currently posts a Binder link, but this alone does not confirm that Binder ran
+the VRE image; see [launching with Binder](howto/launch.md#launch-with-binder).
 
-## Image tagging and "continuous building"
+## CI and image publication
 
-This repository uses [GitHub Actions](https://help.github.com/en/actions) to build images, run tests, and push images to [DockerHub](https://hub.docker.com/orgs/pangeo).
+The GitHub Actions workflows in `.github/workflows/` currently define these
+behaviors:
 
-* Pull requests from forks trigger rebuilding all images
+- `Build.yml` builds `vregeodes` for `linux/amd64` on pushes to `master`,
+  `main`, and `cookiecutter`, and publishes `cnes/vregeodes:master` plus a
+  short-SHA tag to Docker Hub. It also checks out the common-modules repository
+  and copies modules listed in `vregeodes/modules.txt` into the build context.
+- `Test.yml` is configured for pull requests. Its image build and test steps
+  are currently commented out; run the local build and test commands above
+  rather than assuming this workflow validates the image.
+- `BinderPR.yml` posts a Binder launch link on newly opened pull requests.
+  Binder's build context is the repository root, while the VRE Dockerfile is
+  under `vregeodes/`, so the link should not be treated as an image test.
+- `Publish.yml` runs when a Git tag is pushed. It retags the current `master`
+  image as both the pushed tag and `latest` on Docker Hub and GHCR. It does not
+  rebuild the source at the tag; ensure the intended commit has already been
+  built as `master` before creating a release tag.
 
-* `cnes/base-notebook:master` corresponds to current "staging" image in sync with master branch. Built with every commit to master. Also tagged with short GitHub short SHA `cnes/base-notebook:2639bd3`.
+The publication workflow uses registry credentials configured as GitHub
+Actions secrets. Do not put credentials in the repository or image.
 
-* Tags pushed to GitHub manually represent "production" releases with corresponding tags on DockerHub `cnes/pangeo-notebook:2020.03.11`. The `latest` tag also corresponds to the most recent GitHub tag.
+## Updating base-layer snapshots
+
+The `.base_layer/` files record the base-notebook and pangeo-notebook package
+inputs used by this VRE. `make update` runs `update_base_layer.py` to copy those
+inputs from `CNES/datalabs-docker-images`. Review the copied Conda and apt
+changes, then run `make conda-lock` and `make apt` and test the resulting image.
+Treat this as a deliberate dependency upgrade rather than a routine build step.
