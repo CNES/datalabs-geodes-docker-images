@@ -14,4 +14,5 @@ dependencies:
   - leafmap
   - openeo
   - qgis
+  - xarray-eopf
   - xdem
