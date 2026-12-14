@@ -1,25 +1,31 @@
-# Welcome to Datalabs Docker Images documentation!
+# Datalabs GEODES Docker image
 
-![Build Status](https://github.com/cnes/datalabs-docker-images/workflows/Build/badge.svg)
-![Publish Status](https://github.com/cnes/datalabs-docker-images/workflows/Publish/badge.svg)
-![DockerHub Version](https://img.shields.io/docker/v/cnes/base-image?sort=date)
+This documentation covers the `cnes/vregeodes` image: how to use it, build it,
+and maintain its Conda, pip, apt, and resource dependencies.
 
-Curated sets of docker images for doing earth data analysis!
+## Get started
 
-# How do I...?
+- [Launch the image](howto/launch.md): registries, Docker, Binder, and local use.
+- [Maintain the image](howto/maintenance.md): add dependencies and resources,
+  regenerate lock files, build, and test.
+- [Create a derived image](howto/custom-image.md): extend the published image
+  without maintaining a fork.
+- [Install the Conda environment](howto/conda-env.md) outside Docker.
+
+## Project reference
+
+- [Contributing and releases](contributing.md)
+- [Image design and build flow](topic/design.md)
+- [Runtime environment variables](topic/environment-variables.md)
 
 ```{toctree}
+:hidden:
 :maxdepth: 2
 howto/launch.md
+howto/maintenance.md
 howto/custom-image.md
 howto/conda-env.md
 contributing.md
-```
-
-# Topic explainers
-
-```{toctree}
-:maxdepth: 2
 topic/design.md
 topic/environment-variables.md
 ```

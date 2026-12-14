@@ -1,8 +1,20 @@
-# How to install just the conda environment
+# Install the Python environment outside Docker
 
-If you're used to managing conda environments on your personal computer, or running a hosted JupyterLab service like [Google Colab](https://colab.research.google.com) or [AWS SageMaker Studio Lab](https://studiolab.sagemaker.aws), you can exactly match a tagged pangeo-notebook conda environment. For example, below we install the `pangeo-notebook` environment tagged on `2021.12.02`:
+The image's Conda environment is resolved for Linux (`linux-64`). To recreate
+the exact environment on a compatible Linux machine, install `conda-lock` and
+use the explicit lock file:
 
+```bash
+conda create -n vregeodes --file \
+  https://raw.githubusercontent.com/CNES/datalabs-geodes-docker-images/master/vregeodes/conda-linux-64.lock
+conda activate vregeodes
 ```
-conda create -n pangeo-notebook --file https://raw.githubusercontent.com/cnes/datalabs-docker-images/2021.12.02/pangeo-notebook/conda-linux-64.lock
-```
-Note that this will only work on linux environments, since `conda-linux-64.lock` is specific to linux.
+
+For reproducible work, replace `master` with a Git tag or commit that matches
+the image tag you use. The lock file does not install all system applications
+or services in the Docker image (for example QGIS desktop, VNC, or code-server);
+it only describes the Conda environment.
+
+To resolve a changed environment locally, see
+[Maintain the image](maintenance.md). `vregeodes/packages.txt` is a readable
+generated inventory; the explicit lock file is the installation source.

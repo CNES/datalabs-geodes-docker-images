@@ -1,58 +1,99 @@
-# How to launch a notebook using these images
+# Use the `vregeodes` image
 
-## How to use the `pangeo-notebook` image with Binder
+The image contains the GEODES Python/Conda environment and desktop/Jupyter
+components. It is built for `linux/amd64`.
 
-A major use-case for these images is running an ephemeral server on the Cloud with BinderHub. Anyone can launch a server running the latest-and-greatest `pangeo-notebook` image with the following URL
+## Get a published image
 
-* https://mybinder.org/v2/gh/cnes/datalabs-docker-images/HEAD?urlpath=lab
+The CI publishes the development image to Docker Hub:
 
-NOTE: the link above resolves to the [`pangeo-notebook` image](https://github.com/cnes/datalabs-docker-images/tree/master/pangeo-notebook) and not `base-notebook` or `pytorch-notebook` that are also defined in this repository. Currently BinderHubs map to a single image definition per repository.
+- [`cnes/vregeodes` on Docker Hub](https://hub.docker.com/r/cnes/vregeodes)
+- `cnes/vregeodes:master`: latest successful build from the `master` branch.
+- `cnes/vregeodes:<short-sha>`: immutable commit-specific build.
+- `cnes/vregeodes:<release-tag>` and `cnes/vregeodes:latest`: release aliases
+  created when a Git tag is pushed.
 
-### Use nbgitpuller to automatically load content
+The release workflow also publishes the same aliases to
+[`ghcr.io/cnes/vregeodes`](https://github.com/orgs/CNES/packages/container/package/vregeodes).
+Use a release tag or commit SHA when reproducibility matters; `master` and
+`latest` can move.
 
-The binder link above will launch Jupyterlab without any notebooks or other content. From Jupyterlab you can then upload notebooks or run `git pull` commands to retrieve content in another GitHub repository. However, it can be very useful to pre-load content when a server launches. [nbgitpuller link generator](https://jupyterhub.github.io/nbgitpuller/link) is very useful for this!
+Pull and start JupyterLab:
 
-Below is a link to illustrate launching [`pangeo-notebook/2021.09.30`](https://github.com/cnes/datalabs-docker-images/blob/2021.09.30/pangeo-notebook/packages.txt) and automatically pulling the notebooks housed in https://github.com/pangeo-data/cog-best-practices.
-
-* https://mybinder.org/v2/gh/cnes/datalabs-docker-images/2021.09.30?urlpath=git-pull%3Frepo%3Dhttps%253A%252F%252Fgithub.com%252Fpangeo-data%252Fcog-best-practices%26urlpath%3Dlab%252Ftree%252Fcog-best-practices%252F%26branch%3Dmain
-
-## How to launch Jupyterlab locally with one of these images
-
-```
-docker run -it --rm -p 8888:8888 cnes/pangeo-notebook:latest jupyter lab --ip 0.0.0.0
-```
-
-To access files from your local hard drive from within the Docker Jupyterlab, you need to use a Docker [volume mount](https://docs.docker.com/storage/volumes/). The following command will mount your home directory in the docker container and launch the Jupyterlab from there.
-
-```
-docker run -it --rm --volume $HOME:$HOME -p 8888:8888 cnes/pangeo-notebook:latest jupyter lab --ip 0.0.0.0 $HOME
-```
-
-You can also run commands other than `jupyter` when starting a Docker container:
-
-```
-docker run -it --rm cnes/base-notebook:2021.09.30 /bin/bash
+```bash
+docker pull cnes/vregeodes:master
+docker run --rm -it \
+  -p 127.0.0.1:8888:8888 \
+  cnes/vregeodes:master \
+  jupyter lab --ip=0.0.0.0
 ```
 
-If you're doing Machine Learning and want to use NVIDIA GPUs,
-follow the instructions at https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html
-to install `nvidia-container-toolkit`, and then start the Docker container like so:
+Open the URL and token printed by JupyterLab in the terminal. The port is
+published only on the local host. To work with local files, mount a directory
+and set it as the working directory:
 
+```bash
+docker run --rm -it \
+  -p 127.0.0.1:8888:8888 \
+  -v "$PWD:/workspace" \
+  -w /workspace \
+  cnes/vregeodes:master \
+  jupyter lab --ip=0.0.0.0
 ```
-docker run -it --rm --gpus all -p 8888:8888 cnes/pytorch-notebook:master jupyter lab --ip 0.0.0.0
+
+Replace `master` with the desired published tag. To start a shell instead of
+JupyterLab, replace the command after the image name with `/bin/bash`.
+
+## Launch with Binder
+
+The repository advertises this MyBinder URL, which launches JupyterLab for
+`HEAD`:
+
+[Launch this repository on MyBinder](https://mybinder.org/v2/gh/cnes/datalabs-geodes-docker-images/HEAD?urlpath=lab)
+
+**Important:** this repository's image definition is
+[`vregeodes/Dockerfile`](../../vregeodes/Dockerfile), not a root-level
+`Dockerfile`, and the repository does not currently contain a Binder
+configuration directory. BinderHub normally builds from the repository root;
+therefore the link alone does not guarantee that Binder will run the published
+`cnes/vregeodes` image. Check the Binder build log and environment before using
+it for work that requires the GEODES packages. A BinderHub deployment intended
+to run this VRE must be configured for this image/build context, or the
+repository must add a supported root-level Binder build configuration.
+
+The `BinderPR` GitHub workflow posts a Binder link on new pull requests; that
+link is a convenience, not a verification that the VRE image was selected.
+For a reproducible interactive session, use Docker or an organization-managed
+JupyterHub configured with a pinned `cnes/vregeodes` tag.
+
+## Build and run locally
+
+From the repository root, prepare the generated dependency files and build:
+
+```bash
+make conda-lock
+make apt
+make build
 ```
 
-## How to launch an image with a Cloud provider on your own account
+Or simply to launch every make steps: 
 
-Many Cloud providers offer services to run Docker containers in their data centers.
-Instructions will vary, so we don't provide specifics here, but as an example,
-check out these docs for running containers on the cloud via Docker Compose:
+```bash
+make
+```
 
-- [Amazon Elastic Container Service (ECS)](https://docs.docker.com/cloud/ecs-integration)
-- [Azure Container Instances (ACI)](https://docs.docker.com/cloud/aci-integration)
+The build requires access to `cnes/base-image:master` (or to the base image tag
+selected with `--build-arg PANGEO_BASE_IMAGE_TAG=<tag>`). See
+[Maintain the image](maintenance.md) for package and resource changes and
+[Contributing and releases](../contributing.md) for the full build/test flow.
 
-## GitHub Codespaces (Azure)
+To run the local image after building it:
 
-You can launch the pangeo-notebook environment via [GitHub Codespaces](https://github.com/features/codespaces) with this button:
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/cnes/datalabs-docker-images?quickstart=1)
+```bash
+docker run --rm -it \
+  -p 127.0.0.1:8888:8888 \
+  -v "$PWD:/workspace" \
+  -w /workspace \
+  cnes/vregeodes:master \
+  jupyter lab --ip=0.0.0.0
+```

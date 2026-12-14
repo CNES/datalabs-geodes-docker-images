@@ -8,8 +8,11 @@ dependencies:
   - eosets
   - geocube
   - jupyterlab>=4.5.7
-  - jupytergis
-  - jupyter-tiler
+  - jupytergis>=0.18.1
+  - jupytergis-lab>=0.18.1
+  - jupyter-tiler>=0.10.0
+  - leafmap
   - openeo
   - qgis
+  - xarray-eopf
   - xdem
